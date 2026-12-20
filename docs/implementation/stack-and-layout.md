@@ -170,4 +170,5 @@ Next reads env files from `apps/web`, not the repo root. Locally, `apps/web/.env
 - Project root: `apps/web`, with pnpm workspace install.
 - Node.js runtime for `/api/mcp` (not Edge: jose, analysis and the engine run in Node).
 - `maxDuration` for `/api/mcp` is 60 s (analysis + DB calls; usually < 2 s). Render plus analysis should stay under 300 ms.
+- The server advertises `tools.listChanged: false` (`SERVER_CAPABILITIES`): the tool list never changes, and an advertised `listChanged` lets a client hold a `subscriptions/listen` stream open, which bills function memory while nobody plays.
 - Costs to watch: Realtime message quotas on Supabase's free tier (one message per update, plus reactions), and cold starts adding latency to `set_sound`.
