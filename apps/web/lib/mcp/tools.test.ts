@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { createMcpHandler } from "mcp-handler";
-import { registerTools, run } from "./tools";
+import { SERVER_CAPABILITIES, registerTools, run } from "./tools";
 import { SERVER_INSTRUCTIONS } from "./instructions";
 import { INTERNAL_GUIDANCE } from "./guidance/internal";
 
 // the image test runs a tool body without a database: the caller's client is never used
 vi.mock("../supabase/bearer", () => ({ supabaseForToken: () => ({}) }));
 
-const handler = createMcpHandler((s) => registerTools(s), { serverInfo: { name: "t", version: "0" }, instructions: SERVER_INSTRUCTIONS });
+const handler = createMcpHandler((s) => registerTools(s), { serverInfo: { name: "t", version: "0" }, instructions: SERVER_INSTRUCTIONS, capabilities: SERVER_CAPABILITIES });
 
 async function rpc(method: string, params?: object) {
   const res = await handler(new Request("https://app.example/api/mcp", {
@@ -32,6 +32,12 @@ describe("MCP tools", () => {
     expect(strudel.inputSchema.required).toContain("on");
     expect(strudel.inputSchema.properties.code.maxLength).toBe(5000);
     expect(JSON.stringify(strudel.inputSchema).length).toBeLessThan(4500);
+  });
+
+  it("offers no list-changed notifications, so a client keeps no stream open", async () => {
+    // an advertised listChanged lets a client hold a subscriptions/listen stream, which keeps a Vercel function alive while idle
+    const r = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } });
+    expect(r.result.capabilities.tools.listChanged).toBe(false);
   });
 
   it("stays under the length a client shows in full", () => {

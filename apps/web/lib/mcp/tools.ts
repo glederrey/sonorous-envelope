@@ -13,6 +13,10 @@ function caller(ctx: Ctx) {
   return { db: supabaseForToken(info.token), userId };
 }
 
+/** The tool list never changes at runtime, so the server offers no list-changed notifications. Advertising them lets a
+ *  client hold a subscriptions/listen stream open, which keeps a Vercel function (and its memory) alive while nobody plays. */
+export const SERVER_CAPABILITIES = { tools: { listChanged: false } };
+
 /** Run a tool body: compact JSON out, readable errors as tool results (never protocol errors). */
 export async function run(ctx: Ctx, body: (c: ReturnType<typeof caller>) => Promise<object>) {
   try {
